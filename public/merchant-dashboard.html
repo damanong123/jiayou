@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商家管理 - 加油预约系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>加油预约系统</h1>
+            <p>商家管理中心</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="dashboard-header">
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">商</div>
+                    <div>
+                        <div style="font-weight: bold;" id="userName">商家名称</div>
+                        <div style="font-size: 0.9rem; color: #666;">商家账号</div>
+                    </div>
+                </div>
+                <button class="btn-secondary" onclick="logout()">退出登录</button>
+            </div>
+            
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('prices')">油价管理</button>
+                <button class="tab-btn" onclick="switchTab('location')">位置信息</button>
+                <button class="tab-btn" onclick="switchTab('stock')">油量管理</button>
+                <button class="tab-btn" onclick="switchTab('promotions')">促销活动</button>
+                <button class="tab-btn" onclick="switchTab('points')">积分管理</button>
+            </div>
+            
+            <div id="tab-prices" class="tab-content active">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>当前油价</h3>
+                        <button class="btn-primary" onclick="editPrices()">编辑油价</button>
+                    </div>
+                    <div class="price-grid" id="currentPrices">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-location" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>位置信息</h3>
+                        <button class="btn-primary" onclick="editLocation()">编辑位置</button>
+                    </div>
+                    <div class="location-info" id="locationInfo">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-stock" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>当前油量库存</h3>
+                        <button class="btn-primary" onclick="editStock()">编辑油量</button>
+                    </div>
+                    <div class="stock-grid" id="currentStock">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-promotions" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>今日加油政策（促销活动）</h3>
+                        <button class="btn-primary" onclick="editPromotions()">编辑活动</button>
+                    </div>
+                    <div class="promotions-list" id="promotionsList">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-points" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>客户积分记录</h3>
+                        <button class="btn-primary" onclick="addPoints()">添加积分</button>
+                    </div>
+                    <div id="pointsSummary" style="margin-bottom: 20px;">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>加载中...</p>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>客户姓名</th>
+                                    <th>手机号</th>
+                                    <th>累计积分</th>
+                                    <th>消费次数</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pointsTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">编辑</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script src="js/merchant-dashboard.js"></script>
+</body>
+</html>
