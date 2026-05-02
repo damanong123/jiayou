@@ -1,5 +1,6 @@
 let currentMerchant = null;
 let currentMerchantData = null;
+let reservationsData = [];
 
 document.addEventListener('DOMContentLoaded', function() {
     checkAuth('merchant');
@@ -8,20 +9,37 @@ document.addEventListener('DOMContentLoaded', function() {
     if (currentMerchant) {
         document.getElementById('userName').textContent = currentMerchant.name;
         document.getElementById('userAvatar').textContent = currentMerchant.name.charAt(0);
-        loadMerchantData();
-        loadPointsData();
+        loadAllData();
     }
 });
+
+async function loadAllData() {
+    await loadMerchantData();
+    await loadReservations();
+    await loadPointsData();
+}
 
 async function loadMerchantData() {
     const result = await apiRequest(`/api/merchants/${currentMerchant.id}`, 'GET');
     
     if (result.success) {
         currentMerchantData = result.data;
+        renderDashboard();
         renderPrices();
         renderLocation();
         renderStock();
         renderPromotions();
+        renderGasPumps();
+    }
+}
+
+async function loadReservations() {
+    const result = await apiRequest(`/api/reservations/merchant/${currentMerchant.id}`, 'GET');
+    
+    if (result.success) {
+        reservationsData = result.data;
+        renderReservationsTable();
+        updateDashboardReservations();
     }
 }
 
@@ -31,6 +49,77 @@ async function loadPointsData() {
     if (result.success) {
         renderPointsSummary(result.data);
     }
+}
+
+function renderDashboard() {
+    const gasPumps = currentMerchantData.gasPumps || 0;
+    const availablePumps = currentMerchantData.availablePumps || 0;
+    
+    document.getElementById('totalPumps').textContent = gasPumps;
+    document.getElementById('availablePumps').textContent = availablePumps;
+    
+    const pendingCount = reservationsData.filter(r => r.status === 'pending').length;
+    document.getElementById('pendingReservations').textContent = pendingCount;
+    
+    const today = new Date().toDateString();
+    const todayReservations = reservationsData.filter(r => 
+        new Date(r.createdAt).toDateString() === today
+    ).length;
+    document.getElementById('todayReservations').textContent = todayReservations;
+    
+    const prices = currentMerchantData.oilPrices || {};
+    const dashboardPricesEl = document.getElementById('dashboardPrices');
+    if (dashboardPricesEl) {
+        dashboardPricesEl.innerHTML = `
+            <div class="price-item">
+                <label>92# 汽油</label>
+                <div class="price-value">${prices.gasoline92 || 0}</div>
+                <div class="price-unit">元/升</div>
+            </div>
+            <div class="price-item">
+                <label>95# 汽油</label>
+                <div class="price-value">${prices.gasoline95 || 0}</div>
+                <div class="price-unit">元/升</div>
+            </div>
+            <div class="price-item">
+                <label>98# 汽油</label>
+                <div class="price-value">${prices.gasoline98 || 0}</div>
+                <div class="price-unit">元/升</div>
+            </div>
+            <div class="price-item">
+                <label>柴油</label>
+                <div class="price-value">${prices.diesel || 0}</div>
+                <div class="price-unit">元/升</div>
+            </div>
+        `;
+    }
+}
+
+function updateDashboardReservations() {
+    const tableBody = document.getElementById('latestReservationsTable');
+    const latestReservations = reservationsData.slice(0, 5);
+    
+    if (latestReservations.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 40px; color: #999;">
+                    暂无预约记录
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tableBody.innerHTML = latestReservations.map(r => `
+        <tr>
+            <td>${r.customerName || '未知'}</td>
+            <td>${r.customerPhone || '-'}</td>
+            <td>${getOilTypeLabel(r.oilType)}</td>
+            <td>${formatDate(r.appointmentTime)}</td>
+            <td>${getStatusBadge(r.status)}</td>
+            <td>${getReservationActions(r)}</td>
+        </tr>
+    `).join('');
 }
 
 function renderPrices() {
@@ -138,6 +227,122 @@ function renderPromotions() {
     `).join('');
 }
 
+function renderGasPumps() {
+    const totalPumps = currentMerchantData.gasPumps || 0;
+    const availablePumps = currentMerchantData.availablePumps || 0;
+    const usedPumps = totalPumps - availablePumps;
+    
+    document.getElementById('gasPumpsTotal').textContent = totalPumps;
+    document.getElementById('gasPumpsAvailable').textContent = availablePumps;
+    document.getElementById('gasPumpsUsed').textContent = usedPumps;
+    
+    const tableBody = document.getElementById('gasPumpsTable');
+    
+    if (totalPumps <= 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="4" style="text-align: center; padding: 40px; color: #999;">
+                    请先设置加油位数量
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    const confirmedReservations = reservationsData.filter(r => r.status === 'confirmed');
+    
+    tableBody.innerHTML = '';
+    for (let i = 1; i <= totalPumps; i++) {
+        const isAvailable = i <= availablePumps;
+        const reservation = confirmedReservations[i - 1];
+        
+        tableBody.innerHTML += `
+            <tr>
+                <td><strong>加油位 #${i}</strong></td>
+                <td>${isAvailable ? '<span style="color: #28a745; font-weight: bold;">可用</span>' : '<span style="color: #dc3545; font-weight: bold;">已占用</span>'}</td>
+                <td>${reservation ? reservation.customerName : '-'}</td>
+                <td>${reservation ? formatDate(reservation.appointmentTime) : '-'}</td>
+            </tr>
+        `;
+    }
+}
+
+function renderReservationsTable() {
+    const tableBody = document.getElementById('reservationsTable');
+    
+    if (reservationsData.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="9" style="text-align: center; padding: 40px; color: #999;">
+                    暂无预约记录
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tableBody.innerHTML = reservationsData.map(r => `
+        <tr>
+            <td>${r.customerName || '未知'}</td>
+            <td>${r.customerPhone || '-'}</td>
+            <td>${getOilTypeLabel(r.oilType)}</td>
+            <td>${r.liters || 0}</td>
+            <td><strong>${r.amount || 0}</strong></td>
+            <td>${formatDate(r.appointmentTime)}</td>
+            <td>${r.notes || '-'}</td>
+            <td>${getStatusBadge(r.status)}</td>
+            <td>${getReservationActions(r)}</td>
+        </tr>
+    `).join('');
+}
+
+function getOilTypeLabel(type) {
+    const labels = {
+        'gasoline92': '92# 汽油',
+        'gasoline95': '95# 汽油',
+        'gasoline98': '98# 汽油',
+        'diesel': '柴油'
+    };
+    return labels[type] || type;
+}
+
+function getStatusBadge(status) {
+    const styles = {
+        'pending': { color: '#ffc107', text: '待处理' },
+        'confirmed': { color: '#17a2b8', text: '已确认' },
+        'completed': { color: '#28a745', text: '已完成' },
+        'cancelled': { color: '#dc3545', text: '已取消' }
+    };
+    
+    const s = styles[status] || { color: '#6c757d', text: status };
+    return `<span style="color: ${s.color}; font-weight: bold;">${s.text}</span>`;
+}
+
+function getReservationActions(reservation) {
+    let actions = '';
+    
+    if (reservation.status === 'pending') {
+        actions = `
+            <button class="btn-success" style="padding: 5px 12px; font-size: 0.85rem; margin-right: 5px;" onclick="confirmReservation('${reservation.id}')">
+                确认
+            </button>
+            <button class="btn-danger" style="padding: 5px 12px; font-size: 0.85rem;" onclick="cancelReservation('${reservation.id}')">
+                取消
+            </button>
+        `;
+    } else if (reservation.status === 'confirmed') {
+        actions = `
+            <button class="btn-success" style="padding: 5px 12px; font-size: 0.85rem;" onclick="completeReservation('${reservation.id}')">
+                完成
+            </button>
+        `;
+    } else {
+        actions = '-';
+    }
+    
+    return actions;
+}
+
 function renderPointsSummary(data) {
     const summary = data.summary || [];
     const tableBody = document.getElementById('pointsTableBody');
@@ -220,6 +425,58 @@ async function savePrices() {
         showModalMessage('保存成功', 'success');
         currentMerchantData = result.data;
         renderPrices();
+        renderDashboard();
+        setTimeout(() => closeModal(), 1000);
+    } else {
+        showModalMessage(result.message, 'error');
+    }
+}
+
+function editGasPumps() {
+    const totalPumps = currentMerchantData.gasPumps || 0;
+    const availablePumps = currentMerchantData.availablePumps || 0;
+    
+    document.getElementById('modalTitle').textContent = '编辑加油位';
+    document.getElementById('modalBody').innerHTML = `
+        <div id="modalMessage"></div>
+        <div class="form-group">
+            <label>总加油位数</label>
+            <input type="number" id="editTotalPumps" min="0" value="${totalPumps}">
+        </div>
+        <div class="form-group">
+            <label>可用加油位数</label>
+            <input type="number" id="editAvailablePumps" min="0" value="${availablePumps}">
+        </div>
+        <div class="form-actions">
+            <button class="btn-primary" onclick="saveGasPumps()">保存</button>
+            <button class="btn-secondary" onclick="closeModal()">取消</button>
+        </div>
+    `;
+    
+    openModal();
+}
+
+async function saveGasPumps() {
+    const totalPumps = parseInt(document.getElementById('editTotalPumps').value) || 0;
+    let availablePumps = parseInt(document.getElementById('editAvailablePumps').value) || 0;
+    
+    if (availablePumps > totalPumps) {
+        showModalMessage('可用加油位不能大于总加油位数', 'error');
+        return;
+    }
+    
+    const data = {
+        totalPumps: totalPumps,
+        availablePumps: availablePumps
+    };
+    
+    const result = await apiRequest(`/api/merchants/${currentMerchant.id}/gas-pumps`, 'PUT', data);
+    
+    if (result.success) {
+        showModalMessage('保存成功', 'success');
+        currentMerchantData = result.data;
+        renderGasPumps();
+        renderDashboard();
         setTimeout(() => closeModal(), 1000);
     } else {
         showModalMessage(result.message, 'error');
@@ -376,8 +633,6 @@ function createPromotionItemHTML(promotion, index) {
     `;
 }
 
-let promotionCounter = 0;
-
 function addPromotionItem() {
     const container = document.getElementById('promotionItems');
     const items = container.querySelectorAll('.promotion-item');
@@ -494,6 +749,46 @@ async function savePoints() {
         setTimeout(() => closeModal(), 1000);
     } else {
         showModalMessage(result.message, 'error');
+    }
+}
+
+async function confirmReservation(reservationId) {
+    const result = await apiRequest(`/api/reservations/${reservationId}/confirm`, 'PUT', {});
+    
+    if (result.success) {
+        alert('预约已确认');
+        loadReservations();
+        renderGasPumps();
+    } else {
+        alert(result.message);
+    }
+}
+
+async function cancelReservation(reservationId) {
+    const result = await apiRequest(`/api/reservations/${reservationId}/cancel`, 'PUT', {});
+    
+    if (result.success) {
+        alert('预约已取消');
+        loadReservations();
+    } else {
+        alert(result.message);
+    }
+}
+
+async function completeReservation(reservationId) {
+    const earnPoints = confirm('是否自动为客户添加积分？（1元=1积分）');
+    
+    const result = await apiRequest(`/api/reservations/${reservationId}/complete`, 'PUT', {
+        earnPoints: earnPoints
+    });
+    
+    if (result.success) {
+        alert('预约已完成' + (earnPoints ? '，积分已添加' : ''));
+        loadReservations();
+        loadPointsData();
+        renderGasPumps();
+    } else {
+        alert(result.message);
     }
 }
 

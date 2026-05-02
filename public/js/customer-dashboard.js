@@ -2,6 +2,8 @@ let currentCustomer = null;
 let myLocation = null;
 let merchantsData = [];
 let merchantsMap = {};
+let reservationsData = [];
+let selectedMerchant = null;
 
 document.addEventListener('DOMContentLoaded', function() {
     checkAuth('customer');
@@ -12,6 +14,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('userPhone').textContent = currentCustomer.phone;
         document.getElementById('userAvatar').textContent = currentCustomer.name.charAt(0);
         loadMerchants();
+        loadReservations();
         loadPoints();
     }
 });
@@ -32,6 +35,15 @@ async function loadMerchants() {
                 <p>暂无商家信息</p>
             </div>
         `;
+    }
+}
+
+async function loadReservations() {
+    const result = await apiRequest(`/api/reservations/customer/${currentCustomer.id}`, 'GET');
+    
+    if (result.success) {
+        reservationsData = result.data;
+        renderReservationsTable();
     }
 }
 
@@ -82,6 +94,8 @@ function createMerchantCard(merchant) {
     const prices = merchant.oilPrices || {};
     const stock = merchant.oilStock || {};
     const promotions = merchant.promotions || [];
+    const gasPumps = merchant.gasPumps || 0;
+    const availablePumps = merchant.availablePumps || 0;
     
     let distanceHTML = '';
     if (myLocation && merchant.latitude && merchant.longitude) {
@@ -98,6 +112,18 @@ function createMerchantCard(merchant) {
         `;
     }
     
+    let pumpsHTML = '';
+    if (gasPumps > 0) {
+        pumpsHTML = `
+            <div style="margin-bottom: 10px; padding: 8px; background: ${availablePumps > 0 ? '#d4edda' : '#f8d7da'}; border-radius: 5px;">
+                <span style="font-weight: bold; color: ${availablePumps > 0 ? '#155724' : '#721c24'};">
+                    加油位: ${availablePumps}/${gasPumps} 可用
+                    ${availablePumps === 0 ? ' (已满)' : ''}
+                </span>
+            </div>
+        `;
+    }
+    
     let pointsHTML = '';
     const merchantPoints = getPointsForMerchant(merchant.id);
     if (merchantPoints && merchantPoints.totalPoints > 0) {
@@ -109,9 +135,12 @@ function createMerchantCard(merchant) {
     }
     
     return `
-        <div class="merchant-card" onclick="showMerchantDetail('${merchant.id}')">
-            <div class="merchant-name">${merchant.name}</div>
+        <div class="merchant-card">
+            <div class="merchant-name" onclick="showMerchantDetail('${merchant.id}')" style="cursor: pointer;">
+                ${merchant.name}
+            </div>
             ${distanceHTML}
+            ${pumpsHTML}
             <div class="merchant-address">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
@@ -192,6 +221,14 @@ function createMerchantCard(merchant) {
             ` : ''}
             
             ${pointsHTML}
+            
+            <div style="margin-top: 15px; text-align: center;">
+                <button class="btn-primary" 
+                        onclick="openReservationModal('${merchant.id}')"
+                        ${availablePumps <= 0 ? 'disabled style="opacity: 0.5; cursor: not-allowed;"' : ''}>
+                    ${availablePumps > 0 ? '立即预约加油' : '暂无可用加油位'}
+                </button>
+            </div>
         </div>
     `;
 }
@@ -199,6 +236,66 @@ function createMerchantCard(merchant) {
 function getPointsForMerchant(merchantId) {
     const userPoints = JSON.parse(localStorage.getItem('userPointsSummary') || '[]');
     return userPoints.find(p => p.merchantId === merchantId);
+}
+
+function renderReservationsTable() {
+    const tableBody = document.getElementById('reservationsTableBody');
+    
+    if (reservationsData.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align: center; padding: 40px; color: #999;">
+                    暂无预约记录
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tableBody.innerHTML = reservationsData.map(r => `
+        <tr>
+            <td>${r.merchantName || '未知商家'}</td>
+            <td>${getOilTypeLabel(r.oilType)}</td>
+            <td>${r.liters || 0}</td>
+            <td><strong>${r.amount || 0}</strong></td>
+            <td>${formatDate(r.appointmentTime)}</td>
+            <td>${getStatusBadge(r.status)}</td>
+            <td>${getReservationActions(r)}</td>
+        </tr>
+    `).join('');
+}
+
+function getOilTypeLabel(type) {
+    const labels = {
+        'gasoline92': '92# 汽油',
+        'gasoline95': '95# 汽油',
+        'gasoline98': '98# 汽油',
+        'diesel': '柴油'
+    };
+    return labels[type] || type;
+}
+
+function getStatusBadge(status) {
+    const styles = {
+        'pending': { color: '#ffc107', text: '待处理' },
+        'confirmed': { color: '#17a2b8', text: '已确认' },
+        'completed': { color: '#28a745', text: '已完成' },
+        'cancelled': { color: '#dc3545', text: '已取消' }
+    };
+    
+    const s = styles[status] || { color: '#6c757d', text: status };
+    return `<span style="color: ${s.color}; font-weight: bold;">${s.text}</span>`;
+}
+
+function getReservationActions(reservation) {
+    if (reservation.status === 'pending') {
+        return `
+            <button class="btn-danger" style="padding: 5px 12px; font-size: 0.85rem;" onclick="cancelMyReservation('${reservation.id}')">
+                取消
+            </button>
+        `;
+    }
+    return '-';
 }
 
 function renderPointsSummary(data) {
@@ -325,15 +422,165 @@ function sortMerchantsByDistance() {
     });
 }
 
+function openReservationModal(merchantId) {
+    const merchant = merchantsMap[merchantId];
+    if (!merchant) return;
+    
+    selectedMerchant = merchant;
+    
+    document.getElementById('modalMerchantName').textContent = '预约加油 - ' + merchant.name;
+    
+    const prices = merchant.oilPrices || {};
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 30);
+    const defaultTime = now.toISOString().slice(0, 16);
+    
+    document.getElementById('modalMerchantContent').innerHTML = `
+        <div id="reservationMessage"></div>
+        
+        <div class="form-group">
+            <label>选择油品类型</label>
+            <select id="reservationOilType" onchange="updateAmount()">
+                <option value="">请选择油品</option>
+                ${prices.gasoline92 > 0 ? `<option value="gasoline92">92# 汽油 - ${prices.gasoline92}元/升</option>` : ''}
+                ${prices.gasoline95 > 0 ? `<option value="gasoline95">95# 汽油 - ${prices.gasoline95}元/升</option>` : ''}
+                ${prices.gasoline98 > 0 ? `<option value="gasoline98">98# 汽油 - ${prices.gasoline98}元/升</option>` : ''}
+                ${prices.diesel > 0 ? `<option value="diesel">柴油 - ${prices.diesel}元/升</option>` : ''}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>加油数量 (升)</label>
+            <input type="number" id="reservationLiters" min="1" step="1" placeholder="请输入加油升数" onchange="updateAmount()">
+        </div>
+        
+        <div class="form-group">
+            <label>预约金额 (元)</label>
+            <input type="number" id="reservationAmount" min="0" step="0.01" placeholder="自动计算或手动输入" onchange="updateLiters()">
+            <small style="color: #666;">根据数量和油价自动计算，也可手动输入</small>
+        </div>
+        
+        <div class="form-group">
+            <label>预约时间</label>
+            <input type="datetime-local" id="reservationTime" value="${defaultTime}">
+        </div>
+        
+        <div class="form-group">
+            <label>备注 (可选)</label>
+            <input type="text" id="reservationNotes" placeholder="例如：需要洗车服务">
+        </div>
+        
+        <div class="form-actions">
+            <button class="btn-primary" onclick="submitReservation()">提交预约</button>
+            <button class="btn-secondary" onclick="closeMerchantModal()">取消</button>
+        </div>
+    `;
+    
+    document.getElementById('merchantModal').classList.add('active');
+}
+
+function updateAmount() {
+    const oilType = document.getElementById('reservationOilType').value;
+    const liters = parseFloat(document.getElementById('reservationLiters').value) || 0;
+    
+    if (oilType && liters > 0 && selectedMerchant) {
+        const prices = selectedMerchant.oilPrices || {};
+        const price = prices[oilType] || 0;
+        const amount = price * liters;
+        document.getElementById('reservationAmount').value = amount.toFixed(2);
+    }
+}
+
+function updateLiters() {
+    const oilType = document.getElementById('reservationOilType').value;
+    const amount = parseFloat(document.getElementById('reservationAmount').value) || 0;
+    
+    if (oilType && amount > 0 && selectedMerchant) {
+        const prices = selectedMerchant.oilPrices || {};
+        const price = prices[oilType] || 0;
+        if (price > 0) {
+            const liters = amount / price;
+            document.getElementById('reservationLiters').value = liters.toFixed(2);
+        }
+    }
+}
+
+async function submitReservation() {
+    const oilType = document.getElementById('reservationOilType').value;
+    const liters = parseFloat(document.getElementById('reservationLiters').value) || 0;
+    const amount = parseFloat(document.getElementById('reservationAmount').value) || 0;
+    const appointmentTime = document.getElementById('reservationTime').value;
+    const notes = document.getElementById('reservationNotes').value.trim();
+    
+    if (!oilType) {
+        showReservationMessage('请选择油品类型', 'error');
+        return;
+    }
+    
+    if (liters <= 0 && amount <= 0) {
+        showReservationMessage('请输入加油数量或金额', 'error');
+        return;
+    }
+    
+    if (!appointmentTime) {
+        showReservationMessage('请选择预约时间', 'error');
+        return;
+    }
+    
+    const result = await apiRequest('/api/reservations/create', 'POST', {
+        customerId: currentCustomer.id,
+        merchantId: selectedMerchant.id,
+        oilType,
+        liters,
+        amount,
+        appointmentTime: new Date(appointmentTime).toISOString(),
+        notes
+    });
+    
+    if (result.success) {
+        showReservationMessage('预约成功！', 'success');
+        setTimeout(() => {
+            closeMerchantModal();
+            loadReservations();
+        }, 1500);
+    } else {
+        showReservationMessage(result.message, 'error');
+    }
+}
+
+function showReservationMessage(message, type = 'success') {
+    const element = document.getElementById('reservationMessage');
+    if (element) {
+        element.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+    }
+}
+
+async function cancelMyReservation(reservationId) {
+    if (!confirm('确定要取消这个预约吗？')) return;
+    
+    const result = await apiRequest(`/api/reservations/${reservationId}/cancel`, 'PUT', {});
+    
+    if (result.success) {
+        alert('预约已取消');
+        loadReservations();
+    } else {
+        alert(result.message);
+    }
+}
+
 function showMerchantDetail(merchantId) {
     const merchant = merchantsMap[merchantId];
     if (!merchant) return;
+    
+    selectedMerchant = merchant;
     
     document.getElementById('modalMerchantName').textContent = merchant.name;
     
     const prices = merchant.oilPrices || {};
     const stock = merchant.oilStock || {};
     const promotions = merchant.promotions || [];
+    const gasPumps = merchant.gasPumps || 0;
+    const availablePumps = merchant.availablePumps || 0;
     
     let distanceHTML = '';
     if (myLocation && merchant.latitude && merchant.longitude) {
@@ -345,6 +592,17 @@ function showMerchantDetail(merchantId) {
             <div style="margin-bottom: 15px; padding: 10px; background: #e3f2fd; border-radius: 8px;">
                 <span style="color: #1976d2; font-weight: bold;">
                     距离您约 ${distance.toFixed(2)} 公里
+                </span>
+            </div>
+        `;
+    }
+    
+    let pumpsHTML = '';
+    if (gasPumps > 0) {
+        pumpsHTML = `
+            <div style="margin-bottom: 15px; padding: 10px; background: ${availablePumps > 0 ? '#d4edda' : '#f8d7da'}; border-radius: 8px;">
+                <span style="font-weight: bold; color: ${availablePumps > 0 ? '#155724' : '#721c24'};">
+                    加油位: ${availablePumps}/${gasPumps} 可用
                 </span>
             </div>
         `;
@@ -364,6 +622,7 @@ function showMerchantDetail(merchantId) {
     
     document.getElementById('modalMerchantContent').innerHTML = `
         ${distanceHTML}
+        ${pumpsHTML}
         ${pointsHTML}
         
         <div style="margin-bottom: 20px;">
@@ -447,11 +706,29 @@ function showMerchantDetail(merchantId) {
                 </p>
             `}
         </div>
+        
+        <div style="margin-top: 20px; text-align: center;">
+            <button class="btn-primary" 
+                    onclick="switchToReservationMode()"
+                    ${availablePumps <= 0 ? 'disabled style="opacity: 0.5; cursor: not-allowed;"' : ''}>
+                ${availablePumps > 0 ? '立即预约加油' : '暂无可用加油位'}
+            </button>
+        </div>
     `;
     
     document.getElementById('merchantModal').classList.add('active');
 }
 
+function switchToReservationMode() {
+    if (selectedMerchant) {
+        closeMerchantModal();
+        setTimeout(() => {
+            openReservationModal(selectedMerchant.id);
+        }, 300);
+    }
+}
+
 function closeMerchantModal() {
     document.getElementById('merchantModal').classList.remove('active');
+    selectedMerchant = null;
 }

@@ -157,8 +157,83 @@ header p {
 }
 
 .form-container {
-    max-width: 500px;
+    max-width: 450px;
     margin: 0 auto;
+}
+
+.login-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+}
+
+.login-card h2 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 30px;
+    font-size: 1.6rem;
+}
+
+.login-card .login-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.login-card .login-divider {
+    text-align: center;
+    margin: 25px 0;
+    color: #999;
+    font-size: 0.9rem;
+    position: relative;
+}
+
+.login-card .login-divider::before,
+.login-card .login-divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 35%;
+    height: 1px;
+    background: #e9ecef;
+}
+
+.login-card .login-divider::before {
+    left: 0;
+}
+
+.login-card .login-divider::after {
+    right: 0;
+}
+
+.login-card .form-footer {
+    text-align: center;
+    margin-top: 25px;
+    padding-top: 25px;
+    border-top: 1px solid #e9ecef;
+}
+
+.login-card .form-footer p {
+    color: #666;
+    margin-bottom: 15px;
+}
+
+@media (max-width: 480px) {
+    .login-card {
+        padding: 30px 20px;
+    }
+    
+    .login-card .login-divider::before,
+    .login-card .login-divider::after {
+        width: 25%;
+    }
 }
 
 .form-group {

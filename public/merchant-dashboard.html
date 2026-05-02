@@ -26,14 +26,76 @@
             </div>
             
             <div class="tabs">
-                <button class="tab-btn active" onclick="switchTab('prices')">油价管理</button>
-                <button class="tab-btn" onclick="switchTab('location')">位置信息</button>
+                <button class="tab-btn active" onclick="switchTab('dashboard')">数据概览</button>
+                <button class="tab-btn" onclick="switchTab('prices')">油价管理</button>
+                <button class="tab-btn" onclick="switchTab('gas-pumps')">加油位管理</button>
+                <button class="tab-btn" onclick="switchTab('reservations')">预约管理</button>
                 <button class="tab-btn" onclick="switchTab('stock')">油量管理</button>
                 <button class="tab-btn" onclick="switchTab('promotions')">促销活动</button>
                 <button class="tab-btn" onclick="switchTab('points')">积分管理</button>
             </div>
             
-            <div id="tab-prices" class="tab-content active">
+            <div id="tab-dashboard" class="tab-content active">
+                <div class="points-summary">
+                    <div class="points-summary-card">
+                        <div class="label">今日预约</div>
+                        <div class="value" id="todayReservations">0</div>
+                    </div>
+                    <div class="points-summary-card">
+                        <div class="label">待处理预约</div>
+                        <div class="value" id="pendingReservations">0</div>
+                    </div>
+                    <div class="points-summary-card">
+                        <div class="label">可用加油位</div>
+                        <div class="value" id="availablePumps">0</div>
+                    </div>
+                    <div class="points-summary-card">
+                        <div class="label">总加油位</div>
+                        <div class="value" id="totalPumps">0</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3>今日油价</h3>
+                    </div>
+                    <div class="price-grid" id="dashboardPrices">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>加载中...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3>最新预约</h3>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>客户姓名</th>
+                                    <th>手机号</th>
+                                    <th>油品类型</th>
+                                    <th>预约时间</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="latestReservationsTable">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 40px; color: #999;">
+                                        暂无预约记录
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-prices" class="tab-content">
                 <div class="card">
                     <div class="card-header">
                         <h3>当前油价</h3>
@@ -44,6 +106,82 @@
                             <div class="spinner"></div>
                             <p>加载中...</p>
                         </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-gas-pumps" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>加油位管理</h3>
+                        <button class="btn-primary" onclick="editGasPumps()">编辑加油位</button>
+                    </div>
+                    <div class="points-summary">
+                        <div class="points-summary-card">
+                            <div class="label">总加油位数</div>
+                            <div class="value" id="gasPumpsTotal">0</div>
+                        </div>
+                        <div class="points-summary-card">
+                            <div class="label">可用加油位</div>
+                            <div class="value" id="gasPumpsAvailable">0</div>
+                        </div>
+                        <div class="points-summary-card">
+                            <div class="label">已占用</div>
+                            <div class="value" id="gasPumpsUsed">0</div>
+                        </div>
+                    </div>
+                    <div class="table-container" style="margin-top: 20px;">
+                        <h4 style="margin-bottom: 15px;">加油位使用状态</h4>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>加油位编号</th>
+                                    <th>状态</th>
+                                    <th>当前客户</th>
+                                    <th>开始时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gasPumpsTable">
+                                <tr>
+                                    <td colspan="4" style="text-align: center; padding: 40px; color: #999;">
+                                        请先设置加油位数量
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-reservations" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>预约管理</h3>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>客户姓名</th>
+                                    <th>手机号</th>
+                                    <th>油品类型</th>
+                                    <th>数量(升)</th>
+                                    <th>金额(元)</th>
+                                    <th>预约时间</th>
+                                    <th>备注</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reservationsTable">
+                                <tr>
+                                    <td colspan="9" style="text-align: center; padding: 40px; color: #999;">
+                                        暂无预约记录
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

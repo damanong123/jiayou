@@ -6,6 +6,7 @@ const path = require('path');
 const merchantRoutes = require('./routes/merchants');
 const customerRoutes = require('./routes/customers');
 const pointsRoutes = require('./routes/points');
+const reservationRoutes = require('./routes/reservations');
 
 const app = express();
 const PORT = 3000;
@@ -19,6 +20,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api/merchants', merchantRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/points', pointsRoutes);
+app.use('/api/reservations', reservationRoutes);
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

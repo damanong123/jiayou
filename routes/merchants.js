@@ -44,6 +44,8 @@ router.post('/register', (req, res) => {
         gasoline98: 0,
         diesel: 0
       },
+      gasPumps: 0,
+      availablePumps: 0,
       promotions: [],
       createdAt: new Date().toISOString()
     };
@@ -252,6 +254,43 @@ router.put('/:id/promotions', (req, res) => {
     res.json({ 
       success: true, 
       message: '促销活动更新成功', 
+      data: merchantWithoutPassword 
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, message: '服务器错误' });
+  }
+});
+
+router.put('/:id/gas-pumps', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { totalPumps, availablePumps } = req.body;
+    
+    const merchants = readJSONFile('merchants.json');
+    const merchantIndex = merchants.findIndex(m => m.id === id);
+    
+    if (merchantIndex === -1) {
+      return res.status(404).json({ 
+        success: false, 
+        message: '商家不存在' 
+      });
+    }
+
+    if (totalPumps !== undefined) {
+      merchants[merchantIndex].gasPumps = parseInt(totalPumps) || 0;
+    }
+    
+    if (availablePumps !== undefined) {
+      merchants[merchantIndex].availablePumps = parseInt(availablePumps) || 0;
+    }
+
+    writeJSONFile('merchants.json', merchants);
+    
+    const { password: _, ...merchantWithoutPassword } = merchants[merchantIndex];
+    res.json({ 
+      success: true, 
+      message: '加油位信息更新成功', 
       data: merchantWithoutPassword 
     });
   } catch (err) {
