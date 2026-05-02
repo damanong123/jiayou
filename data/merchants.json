@@ -1,0 +1,30 @@
+[
+  {
+    "id": "4bfc288a-6b47-470e-a238-e16e51cefa64",
+    "name": "a",
+    "password": "a",
+    "address": "a",
+    "latitude": 30,
+    "longitude": 30,
+    "oilPrices": {
+      "gasoline92": 0,
+      "gasoline95": 0,
+      "gasoline98": 0,
+      "diesel": 0
+    },
+    "oilStock": {
+      "gasoline92": 0,
+      "gasoline95": 0,
+      "gasoline98": 0,
+      "diesel": 0
+    },
+    "promotions": [
+      {
+        "title": "a",
+        "minAmount": 0,
+        "gift": "a"
+      }
+    ],
+    "createdAt": "2026-05-02T03:15:20.238Z"
+  }
+]

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>加油预约系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>加油预约系统</h1>
+            <p>便捷加油，轻松预约</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="role-selection">
+                <h2>请选择您的身份</h2>
+                
+                <div class="role-cards">
+                    <div class="role-card" onclick="selectRole('merchant')">
+                        <div class="role-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                            </svg>
+                        </div>
+                        <h3>加油商家</h3>
+                        <p>注册成为商家，发布油价、位置和促销活动</p>
+                        <button class="btn-primary">进入商家端</button>
+                    </div>
+                    
+                    <div class="role-card" onclick="selectRole('customer')">
+                        <div class="role-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="7" r="4"/>
+                                <path d="M5.5 21a6.5 6.5 0 0 1 13 0"/>
+                            </svg>
+                        </div>
+                        <h3>加油客户</h3>
+                        <p>查看附近商家，了解油价和促销活动，查询积分</p>
+                        <button class="btn-primary">进入客户端</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

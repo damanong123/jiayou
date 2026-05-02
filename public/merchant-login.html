@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商家登录 - 加油预约系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>加油预约系统</h1>
+            <p>商家端登录</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="back-link" onclick="goBack()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                返回首页
+            </div>
+            
+            <div class="form-container">
+                <div class="login-card">
+                    <div class="login-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                        </svg>
+                    </div>
+                    
+                    <h2>商家登录</h2>
+                    
+                    <div id="message"></div>
+                    
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label for="name">商家名称</label>
+                            <input type="text" id="name" name="name" required placeholder="请输入商家名称">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="password">密码</label>
+                            <input type="password" id="password" name="password" required placeholder="请输入密码">
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary">登录</button>
+                        </div>
+                    </form>
+                    
+                    <div class="form-footer">
+                        <p>还没有账号？</p>
+                        <button type="button" class="btn-secondary" onclick="window.location.href='merchant-register.html'">立即注册</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script src="js/merchant-login.js"></script>
+</body>
+</html>
